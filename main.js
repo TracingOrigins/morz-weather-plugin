@@ -25,7 +25,7 @@
     showAir: true,
     showIndices: true,
     showAlerts: true,
-    debugLog: true
+    debugLog: false
   };
 
   var SECRET_KEYS = ['apiKey', 'kid', 'projectId', 'jwtHost', 'privateKeyPem'];
@@ -86,7 +86,7 @@
     'set.showAir': { en: 'Show air quality', zh: '显示空气质量' },
     'set.showIndices': { en: 'Show lifestyle indices', zh: '显示生活指数' },
     'set.showAlerts': { en: 'Show weather alerts', zh: '显示天气预警' },
-    'set.debugLog': { en: 'Log raw HTTP responses to console (F12)', zh: '在控制台打印原始 HTTP 响应（F12）' },
+    'set.debugLog': { en: 'Log HTTP responses to console (F12); sensitive parameters are hidden', zh: '在控制台打印 HTTP 响应（F12）；敏感参数会隐藏' },
     'set.advanced': { en: 'API Key and JWT settings are stored separately. Only the selected authentication mode is used; there is no automatic fallback.', zh: 'API Key 与 JWT 的设置相互独立、分别存储。只使用此处选中的认证方式，不会自动切换到另一种。' },
     'opt.apiKey': { en: 'API Key (free plan)', zh: 'API Key（免费订阅）' },
     'opt.jwt': { en: 'JWT / Ed25519', zh: 'JWT / Ed25519' },
@@ -372,8 +372,14 @@
     return await new Response(stream).text();
   }
 
+  function safeUrl(url) {
+    return String(url == null ? '' : url)
+      .replace(/([?&](?:key|token|apikey|access_token|authorization)=)[^&#]*/gi, '$1***')
+      .replace(/([?&](?:location|locationid)=)[^&#]*/gi, '$1***');
+  }
+
   function debugResponse(url, res, stage) {
-    if (!console || !console.log || (settingsRef && settingsRef.debugLog === false)) return;
+    if (!console || !console.log || !settingsRef || settingsRef.debugLog !== true) return;
     try {
       var body = res && res.body;
       var head = typeof body === 'string' ? body.slice(0, 24) : '';
@@ -381,7 +387,7 @@
         ? Array.prototype.slice.call(bodyBytes(head)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join(' ')
         : '';
       console.log('[MorzWeather] ' + (stage || 'response'), {
-        url: url,
+        url: safeUrl(url),
         status: res && res.status,
         ok: res && res.ok,
         headers: res && res.headers,
