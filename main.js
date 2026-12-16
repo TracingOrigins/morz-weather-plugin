@@ -25,6 +25,7 @@
     showAir: true,
     showIndices: true,
     showAlerts: true,
+    showHeader: true,
     debugLog: false
   };
 
@@ -32,6 +33,7 @@
 
   var S = {
     'panel.name': { en: 'Weather', zh: '天气' },
+    'brand.source': { en: 'QWeather', zh: '和风天气' },
     'loading': { en: 'Loading weather…', zh: '正在获取天气…' },
     'refreshing': { en: 'Refreshing…', zh: '正在刷新…' },
     'error': { en: 'Failed to load weather data', zh: '天气数据加载失败' },
@@ -66,6 +68,8 @@
     'clothing': { en: 'Clothing reminder', zh: '穿衣提醒' },
     'alerts': { en: 'Weather alerts', zh: '天气预警' },
     'refresh': { en: 'Refresh', zh: '刷新' },
+    'settings': { en: 'Settings', zh: '设置' },
+    'toast.settingsUnavailable': { en: 'Unable to open settings here. Open Settings → Plugins → Weather.', zh: '无法在此打开设置，请前往 设置 → 插件 → 天气。' },
     'source': { en: 'Powered by QWeather', zh: '数据来源：和风天气' },
     'commandRefresh': { en: 'Refresh weather', zh: '刷新天气' },
     'statusBarTitle': { en: 'Weather', zh: '天气' },
@@ -86,6 +90,7 @@
     'set.showAir': { en: 'Show air quality', zh: '显示空气质量' },
     'set.showIndices': { en: 'Show lifestyle indices', zh: '显示生活指数' },
     'set.showAlerts': { en: 'Show weather alerts', zh: '显示天气预警' },
+    'set.showHeader': { en: 'Show panel header with refresh and settings buttons', zh: '显示顶部栏（刷新与设置按钮）' },
     'set.debugLog': { en: 'Log HTTP responses to console (F12); sensitive parameters are hidden', zh: '在控制台打印 HTTP 响应（F12）；敏感参数会隐藏' },
     'set.advanced': { en: 'API Key and JWT settings are stored separately. Only the selected authentication mode is used; there is no automatic fallback.', zh: 'API Key 与 JWT 的设置相互独立、分别存储。只使用此处选中的认证方式，不会自动切换到另一种。' },
     'opt.apiKey': { en: 'API Key (free plan)', zh: 'API Key（免费订阅）' },
@@ -145,6 +150,7 @@
   var loading = false;
   var panelRoots = [];
   var bar = null;
+  var settingsFields = [];
   var jwtCache = null;
   var cityCache = {};
 
@@ -753,26 +759,101 @@
       '<button class="mw-btn mw-refresh" type="button">' + esc(L('refresh')) + '</button></footer>';
   }
 
+  async function openPluginSettings() {
+    if (!ctxRef) return;
+    var pluginId = String((ctxRef.manifest && ctxRef.manifest.id) || 'morz.weather');
+    var hostWindow = typeof globalThis !== 'undefined' && globalThis.window
+      ? globalThis.window
+      : (typeof window !== 'undefined' ? window : null);
+    var opened = false;
+
+    try {
+      if (hostWindow && typeof hostWindow.__sdkOpenSettings === 'function') {
+        await hostWindow.__sdkOpenSettings(pluginId);
+        opened = true;
+      } else if (typeof ctxRef.settings.open === 'function') {
+        await ctxRef.settings.open();
+        opened = true;
+      } else if (typeof ctxRef.settings.openForm === 'function') {
+        await ctxRef.settings.openForm(settingsFields || []);
+        opened = true;
+      }
+    } catch (e) {
+      opened = false;
+    }
+
+    if (!opened) {
+      if (ctxRef.ui && ctxRef.ui.notice) {
+        ctxRef.ui.notice(L('toast.settingsUnavailable'), { kind: 'warning' });
+      }
+      return;
+    }
+
+    try {
+      var latest = await ctxRef.settings.get() || {};
+      var credChanged = SECRET_KEYS.concat(['apiHost', 'city', 'authMode']).some(function (k) {
+        return latest[k] !== settingsRef[k];
+      });
+      settingsRef = Object.assign({}, settingsRef, latest);
+      if (credChanged) { jwtCache = null; cityCache = {}; }
+      updatePanel();
+      if (credChanged) refreshWeather(true);
+    } catch (e) { /* 关闭设置后同步失败不影响面板 */ }
+  }
+
+  function iconSvg(name, size) {
+    var icons = {
+      weather: '<path d="M12 3v2M4.6 5.6 6 7M3 12h2M19 12h2M17.4 7 16 8"/><circle cx="12" cy="12" r="4"/><path d="M6 18h12a3 3 0 0 0 .3-6A5 5 0 0 0 8.6 13 3 3 0 0 0 6 18z"/>',
+      refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>'
+    };
+    var px = size || 14;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + px + '" height="' + px +
+      '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      (icons[name] || icons.weather) + '</svg>';
+  }
+
+  function renderHeader() {
+    if (settingsRef.showHeader === false) return '';
+    return '<header class="mw-header">' +
+      '<div class="mw-header-brand">' +
+        iconSvg('weather', 13) +
+        '<span class="mw-header-name">' + esc(L('panel.name')) + '</span>' +
+        '<span class="mw-header-sub">' + esc(L('brand.source')) + '</span>' +
+      '</div>' +
+      '<div class="mw-header-actions">' +
+        '<button class="mw-icon-btn mw-refresh" type="button" title="' + esc(L('refresh')) + '" aria-label="' + esc(L('refresh')) + '">' + iconSvg('refresh', 14) + '</button>' +
+        '<button class="mw-icon-btn mw-settings" type="button" title="' + esc(L('settings')) + '" aria-label="' + esc(L('settings')) + '">' + iconSvg('settings', 14) + '</button>' +
+      '</div>' +
+      '</header>';
+  }
+
   function buildPanel(data, status) {
     var root = document.createElement('div');
     root.className = 'mw-panel';
+    var header = renderHeader();
 
     if (!data) {
       if (status === 'loading') {
-        root.innerHTML = stateCard('⏳', L('loading'), '');
+        root.innerHTML = header + stateCard('⏳', L('loading'), '');
       } else if (status === 'error') {
-        root.innerHTML = stateCard('⚠️', L('error'), lastError || '');
+        root.innerHTML = header + stateCard('⚠️', L('error'), lastError || '');
       } else {
-        root.innerHTML = stateCard('🌤️', L('notConfigured'), configHint || L('notConfiguredHint'));
+        root.innerHTML = header + stateCard('🌤️', L('notConfigured'), configHint || L('notConfiguredHint'));
       }
     } else {
-      root.innerHTML = renderHero(data) + renderHourly(data) + renderDaily(data) + renderSun(data) +
+      root.innerHTML = header + renderHero(data) + renderHourly(data) + renderDaily(data) + renderSun(data) +
         renderDetails(data) + renderAir(data) + renderClothing(data) + renderIndices(data) + renderFooter(data);
     }
 
     var buttons = root.querySelectorAll('.mw-refresh');
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].addEventListener('click', function () { refreshWeather(true); });
+    }
+    var settingsButtons = root.querySelectorAll('.mw-settings');
+    for (var j = 0; j < settingsButtons.length; j++) {
+      settingsButtons[j].addEventListener('click', openPluginSettings);
     }
     return root;
   }
@@ -830,7 +911,7 @@
 
   function defineSettingsSchema(ctx) {
     if (!ctx.settings || !ctx.settings.defineSchema) return;
-    ctx.settings.defineSchema([
+    settingsFields = [
       { key: 'city', label: L('set.city'), type: 'text', placeholder: '北京 / 101010100', help: L('set.cityHelp') },
       { key: 'authMode', label: L('set.authMode'), type: 'select',
         options: [['jwt', L('opt.jwt')], ['apiKey', L('opt.apiKey')]], help: L('set.advanced') },
@@ -845,8 +926,10 @@
       { key: 'showAir', label: L('set.showAir'), type: 'boolean' },
       { key: 'showIndices', label: L('set.showIndices'), type: 'boolean' },
       { key: 'showAlerts', label: L('set.showAlerts'), type: 'boolean' },
+      { key: 'showHeader', label: L('set.showHeader'), type: 'boolean' },
       { key: 'debugLog', label: L('set.debugLog'), type: 'boolean', advanced: true }
-    ]);
+    ];
+    ctx.settings.defineSchema(settingsFields);
   }
 
   // ============================================================
@@ -892,11 +975,15 @@
             return latest[k] !== settingsRef[k];
           });
           var cityChanged = latest.city !== settingsRef.city;
+          var changedKeys = Object.keys(Object.assign({}, settingsRef, latest)).filter(function (k) {
+            return latest[k] !== settingsRef[k];
+          });
+          var headerOnly = changedKeys.length === 1 && changedKeys[0] === 'showHeader';
           settingsRef = Object.assign({}, settingsRef, latest);
           if (cityChanged || credChanged) cityCache = {};
           if (credChanged) jwtCache = null;
           updatePanel();
-          refreshWeather(true);
+          if (!headerOnly) refreshWeather(true);
         }));
       }
 

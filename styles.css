@@ -2,6 +2,7 @@
 
 .mw-panel {
   --mw-text: var(--ui-text, var(--text-color, #333));
+  --mw-strong: var(--ui-strong, var(--mw-text));
   --mw-muted: var(--control-text-color, var(--ui-text, var(--text-color, #666)));
   --mw-card: var(--ui-panel, var(--side-bar-bg-color, var(--bg-color, #fff)));
   --mw-line: var(--ui-border, rgba(128, 128, 128, .20));
@@ -11,7 +12,7 @@
 
   box-sizing: border-box;
   width: 100%;
-  padding: 10px;
+  padding: 8px;
   color: var(--mw-text);
   font-family: var(--ui-font, var(--text-font, inherit));
   font-size: 13px;
@@ -21,6 +22,90 @@
 
 .mw-panel *, .mw-panel *::before, .mw-panel *::after { box-sizing: border-box; }
 .mw-panel button { font: inherit; color: inherit; font-family: var(--ui-font, inherit); }
+
+/* ---------- 面板顶部栏 ---------- */
+.mw-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 2px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.mw-header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--mw-strong);
+}
+.mw-header-brand svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mw-header-name {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mw-header-sub {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--mw-muted);
+  white-space: nowrap;
+}
+.mw-header-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.mw-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--mw-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+.mw-icon-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mw-icon-btn:hover { background: var(--mw-btn); color: var(--mw-strong); }
+.mw-icon-btn:focus-visible { outline: 2px solid var(--mw-accent); outline-offset: 1px; }
+.mw-icon-btn:active { transform: translateY(1px); }
 
 /* ---------- 顶部天气主卡 ---------- */
 .mw-hero {
