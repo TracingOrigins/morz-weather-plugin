@@ -1,0 +1,16 @@
+{
+  "name": "morz-weather-plugin",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Weather sidebar plugin for Morz editor",
+  "scripts": {
+    "version": "node scripts/version.mjs",
+    "bundle": "node scripts/bundle.mjs",
+    "check": "node scripts/audit.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
