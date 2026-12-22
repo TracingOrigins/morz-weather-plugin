@@ -2,7 +2,7 @@
   "id": "morz.weather",
   "name": "Weather",
   "nameI18n": { "zh": "天气" },
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Phone-like weather sidebar with live conditions, hourly and 7-day forecasts, air quality, lifestyle indices and clothing advice",
   "descriptionI18n": { "zh": "右侧栏天气面板：实时天气、逐时与未来 7 天预报、空气质量、生活指数与穿衣提醒" },
   "category": "fun",

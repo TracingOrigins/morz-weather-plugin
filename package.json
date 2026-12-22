@@ -1,6 +1,6 @@
 {
   "name": "morz-weather-plugin",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Weather sidebar plugin for Morz editor",
   "scripts": {

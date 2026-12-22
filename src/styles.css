@@ -17,7 +17,7 @@
   font-family: var(--ui-font, var(--text-font, inherit));
   font-size: 13px;
   line-height: 1.5;
-  overflow-x: hidden;
+  /* overflow-x: hidden; */
 }
 
 .mw-panel *, .mw-panel *::before, .mw-panel *::after { box-sizing: border-box; }
